@@ -1,0 +1,60 @@
+# Caddyfile — Agente Dev Empresa (tier C)
+# Copiar a infra/docker/Caddyfile y reemplazar empresa.com
+
+{
+	# Email para Let's Encrypt (opcional pero recomendado)
+	# email admin@empresa.com
+}
+
+empresa.com {
+	# Headers de seguridad
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# API — reenviar al contenedor Fastify
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# Healthcheck directo (opcional, para monitoreo)
+	handle /health {
+		reverse_proxy api:3000
+	}
+
+	# Frontend React — archivos estáticos del build
+	handle {
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Logs
+	log {
+		output file /var/log/caddy/access.log
+	}
+}
+
+# Staging (opcional)
+staging.empresa.com {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}
